@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pomodoro Timer</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-items:center;--bg:#c2185b;color:#fff;font-family:system-ui,sans-serif;text-align:center;background:linear-gradient(-45deg,#12063a,var(--bg),#4a148c,#00695c);background-size:400% 400%;animation:flow 16s ease infinite}
+body.short{--bg:#00897b}body.long{--bg:#1565c0}
+@keyframes flow{0%,100%{background-position:0 50%}50%{background-position:100% 50%}}
+#sky{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+main{position:relative}
+main{width:min(92vw,380px);padding:20px 0}
+button,input{font:inherit;border-radius:12px;border:2px solid #fff}
+button{background:none;color:#fff;padding:10px 14px;cursor:pointer}
+button.on,#start{background:#fff;color:var(--bg);font-weight:700}
+#glass{display:block;margin:12px auto 0;width:240px;max-width:100%}
+#time{font-size:3.6rem;font-variant-numeric:tabular-nums;margin:4px 0 14px;text-shadow:0 0 18px #ffd54f}
+#start{font-size:1.3rem;padding:12px 48px}
+label{display:inline-block;margin:6px;font-size:.9rem}
+input{width:64px;padding:6px;text-align:center}
+details{margin-top:24px}
+</style>
+</head>
+<body>
+<canvas id="sky"></canvas>
+<main>
+  <div>
+    <button data-mode="focus">Focus</button>
+    <button data-mode="short">Short break</button>
+    <button data-mode="long">Long break</button>
+  </div>
+  <canvas id="glass" width="240" height="320" aria-label="Sand watch"></canvas>
+  <div id="time" role="timer">25:00</div>
+  <button id="start">Start</button>
+  <button id="reset">Reset</button>
+  <p id="count"></p>
+  <details>
+    <summary>Settings (minutes)</summary>
+    <label>Focus <input type="number" id="focus" min="1" max="180"></label>
+    <label>Short <input type="number" id="short" min="1" max="60"></label>
+    <label>Long <input type="number" id="long" min="1" max="90"></label>
+  </details>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const mins = {focus:25, short:5, long:15};
+try { Object.assign(mins, JSON.parse(localStorage.getItem('pomo'))); } catch(e) {}
+let mode = 'focus', left, timer = null, end = 0, done = 0, audio;
+
+function draw() {
+  const s = Math.ceil(left / 1000);
+  const text = String(Math.floor(s/60)).padStart(2,'0') + ':' + String(s%60).padStart(2,'0');
+  $('time').textContent = text;
+  document.title = text + ' Pomodoro';
+  $('start').textContent = timer ? 'Pause' : 'Start';
+  $('count').textContent = 'Pomodoros done: ' + done;
+}
+function stop() { clearInterval(timer); timer = null; }
+function setMode(m) {
+  stop(); mode = m; left = mins[m]*60000;
+  document.body.className = m;
+  document.querySelectorAll('[data-mode]').forEach(b => b.classList.toggle('on', b.dataset.mode === m));
+  draw();
+}
+function beep() {
+  [0, .4, .8].forEach(t => {
+    const o = audio.createOscillator();
+    o.connect(audio.destination);
+    o.frequency.value = 880;
+    o.start(audio.currentTime + t);
+    o.stop(audio.currentTime + t + .2);
+  });
+  if (navigator.vibrate) navigator.vibrate([300,100,300]);
+}
+function tick() {
+  left = Math.max(0, end - Date.now());
+  if (left) return draw();
+  beep();
+  if (mode === 'focus') { done++; setMode(done % 4 ? 'short' : 'long'); }
+  else setMode('focus');
+}
+$('start').onclick = () => {
+  audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+  audio.resume();
+  if (timer) { left = end - Date.now(); stop(); }
+  else { end = Date.now() + left; timer = setInterval(tick, 250); }
+  draw();
+};
+$('reset').onclick = () => setMode(mode);
+document.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => setMode(b.dataset.mode));
+['focus','short','long'].forEach(k => {
+  $(k).value = mins[k];
+  $(k).onchange = e => {
+    mins[k] = Math.max(1, Math.round(+e.target.value) || mins[k]);
+    e.target.value = mins[k];
+    try { localStorage.setItem('pomo', JSON.stringify(mins)); } catch(err) {}
+    if (k === mode) setMode(mode);
+  };
+});
+setMode('focus');
+
+const g = $('glass').getContext('2d');
+const sky = $('sky'), c = sky.getContext('2d');
+const flies = Array.from({length:45}, () => ({x:Math.random(), y:Math.random(), a:Math.random()*7, v:.0004+Math.random()*.0008}));
+const top_ = new Path2D('M45 30H195C195 95 126 130 124 160H116C114 130 45 95 45 30Z');
+const bot = new Path2D('M116 160H124C126 190 195 225 195 290H45C45 225 114 190 116 160Z');
+
+function sand(t) {
+  const f = (timer ? Math.max(0, end - Date.now()) : left) / (mins[mode]*60000);
+  g.clearRect(0,0,240,320);
+  g.fillStyle = '#ffffff22'; g.fill(top_); g.fill(bot);
+  g.fillStyle = '#ffca45';
+  g.save(); g.clip(top_);
+  if (f > 0) {
+    const y = 160 - 115*Math.sqrt(f);
+    g.beginPath(); g.moveTo(30,y); g.quadraticCurveTo(120, y+22*f, 210, y);
+    g.lineTo(210,165); g.lineTo(30,165); g.fill();
+  }
+  g.restore(); g.save(); g.clip(bot);
+  const h = 105*(1 - Math.sqrt(f));
+  if (f < 1) {
+    g.beginPath(); g.moveTo(30,295); g.lineTo(30,292-h*.6);
+    g.quadraticCurveTo(120, 290-h*1.6, 210, 292-h*.6); g.lineTo(210,295); g.fill();
+  }
+  if (timer && f > 0) {
+    g.fillRect(119,158,2,132-h);
+    for (let i=0;i<14;i++) g.fillRect(117 + Math.sin(i*9+t/90)*4, 160 + (t/4 + i*23) % Math.max(20,132-h), 3, 3);
+  }
+  g.restore();
+  g.strokeStyle = '#e8f6ff'; g.lineWidth = 3; g.stroke(top_); g.stroke(bot);
+  g.fillStyle = '#8d5524';
+  g.fillRect(28,14,184,16); g.fillRect(28,290,184,16);
+  g.fillRect(32,30,7,260); g.fillRect(201,30,7,260);
+}
+
+function frame(t) {
+  if (sky.width !== innerWidth || sky.height !== innerHeight) { sky.width = innerWidth; sky.height = innerHeight; }
+  c.clearRect(0,0,sky.width,sky.height);
+  flies.forEach((p,i) => {
+    p.a += (Math.random()-.5)*.3;
+    p.x = (p.x + Math.cos(p.a)*p.v + 1) % 1;
+    p.y = (p.y + Math.sin(p.a)*p.v + 1) % 1;
+    const color = ['255,235,90','150,255,160','120,220,255','255,140,220'][i%4];
+    const glow = .35 + .65*Math.abs(Math.sin(t/700 + i));
+    const x = p.x*sky.width, y = p.y*sky.height;
+    const r = c.createRadialGradient(x,y,0,x,y,12);
+    r.addColorStop(0, `rgba(${color},${glow})`); r.addColorStop(1, `rgba(${color},0)`);
+    c.fillStyle = r; c.fillRect(x-12,y-12,24,24);
+  });
+  sand(t);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
