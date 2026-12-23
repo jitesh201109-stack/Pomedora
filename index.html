@@ -3,156 +3,672 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Pomodoro Timer</title>
+<title>Focus Glass — Pomodoro Timer</title>
+<meta name="description" content="A modern, minimalist Pomodoro timer featuring a realistic animated sand hourglass.">
 <style>
-*{box-sizing:border-box}
-body{margin:0;min-height:100vh;display:grid;place-items:center;--bg:#c2185b;color:#fff;font-family:system-ui,sans-serif;text-align:center;background:linear-gradient(-45deg,#12063a,var(--bg),#4a148c,#00695c);background-size:400% 400%;animation:flow 16s ease infinite}
-body.short{--bg:#00897b}body.long{--bg:#1565c0}
-@keyframes flow{0%,100%{background-position:0 50%}50%{background-position:100% 50%}}
-#sky{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
-main{position:relative}
-main{width:min(92vw,380px);padding:20px 0}
-button,input{font:inherit;border-radius:12px;border:2px solid #fff}
-button{background:none;color:#fff;padding:10px 14px;cursor:pointer}
-button.on,#start{background:#fff;color:var(--bg);font-weight:700}
-#glass{display:block;margin:12px auto 0;width:240px;max-width:100%}
-#time{font-size:3.6rem;font-variant-numeric:tabular-nums;margin:4px 0 14px;text-shadow:0 0 18px #ffd54f}
-#start{font-size:1.3rem;padding:12px 48px}
-label{display:inline-block;margin:6px;font-size:.9rem}
-input{width:64px;padding:6px;text-align:center}
-details{margin-top:24px}
+  :root {
+    --accent: #f59e0b;
+    --accent-glow: rgba(245, 158, 11, 0.35);
+    --bg-1: #0f0c29;
+    --bg-2: #302b63;
+    --bg-3: #24243e;
+    --card-bg: rgba(18, 18, 28, 0.55);
+    --card-border: rgba(255, 255, 255, 0.14);
+    --text-main: #f8fafc;
+    --text-muted: rgba(248, 250, 252, 0.65);
+  }
+
+  body.short {
+    --accent: #10b981;
+    --accent-glow: rgba(16, 185, 129, 0.35);
+    --bg-1: #062825;
+    --bg-2: #0f4c45;
+    --bg-3: #0a2e36;
+  }
+
+  body.long {
+    --accent: #38bdf8;
+    --accent-glow: rgba(56, 189, 248, 0.35);
+    --bg-1: #0c1b33;
+    --bg-2: #173566;
+    --bg-3: #0f2042;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    min-height: 100vh;
+    display: grid;
+    place-items: center;
+    padding: 20px;
+    color: var(--text-main);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    background: linear-gradient(135deg, var(--bg-1), var(--bg-2), var(--bg-3));
+    background-size: 300% 300%;
+    animation: gradientFlow 18s ease infinite;
+    transition: background 0.8s ease;
+    overflow-x: hidden;
+  }
+
+  @keyframes gradientFlow {
+    0%, 100% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+  }
+
+  #sky {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .card {
+    position: relative;
+    z-index: 1;
+    width: min(94vw, 400px);
+    padding: 28px 24px 24px;
+    border-radius: 28px;
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    text-align: center;
+  }
+
+  /* Mode Switcher */
+  .modes {
+    display: flex;
+    gap: 6px;
+    padding: 5px;
+    background: rgba(0, 0, 0, 0.28);
+    border-radius: 16px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    margin-bottom: 18px;
+  }
+
+  .modes button {
+    flex: 1;
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    font: inherit;
+    font-size: 0.88rem;
+    font-weight: 600;
+    padding: 9px 6px;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: all 0.25s ease;
+  }
+
+  .modes button:hover {
+    color: var(--text-main);
+  }
+
+  .modes button.on {
+    background: var(--accent);
+    color: #0b0f19;
+    box-shadow: 0 4px 16px var(--accent-glow);
+  }
+
+  /* Sand Clock Container */
+  .hourglass-wrap {
+    display: grid;
+    place-items: center;
+    margin: 4px auto 8px;
+  }
+
+  #glass {
+    display: block;
+    width: 240px;
+    height: 310px;
+    max-width: 100%;
+    filter: drop-shadow(0 18px 28px rgba(0, 0, 0, 0.45));
+  }
+
+  /* Timer Readout */
+  #time {
+    font-size: 3.7rem;
+    font-weight: 700;
+    letter-spacing: 2px;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.05;
+    margin: 6px 0 18px;
+    text-shadow: 0 0 28px var(--accent-glow);
+  }
+
+  /* Controls */
+  .controls {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    margin-bottom: 16px;
+  }
+
+  .btn {
+    font: inherit;
+    font-weight: 700;
+    border-radius: 14px;
+    cursor: pointer;
+    transition: transform 0.15s ease, box-shadow 0.2s ease, background 0.2s ease;
+  }
+
+  .btn:active { transform: scale(0.96); }
+
+  #start {
+    flex: 1.6;
+    font-size: 1.08rem;
+    padding: 13px 24px;
+    border: none;
+    background: var(--text-main);
+    color: #0f172a;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+  }
+
+  #start:hover {
+    background: #ffffff;
+    box-shadow: 0 10px 28px var(--accent-glow);
+  }
+
+  #reset {
+    flex: 0.9;
+    font-size: 0.95rem;
+    padding: 13px 16px;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    background: rgba(255, 255, 255, 0.07);
+    color: var(--text-main);
+  }
+
+  #reset:hover {
+    background: rgba(255, 255, 255, 0.14);
+  }
+
+  /* Status Badge */
+  .stats {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    font-size: 0.88rem;
+    color: var(--text-muted);
+    margin-bottom: 14px;
+  }
+
+  .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 10px var(--accent);
+  }
+
+  /* Settings Drawer */
+  details {
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+    padding-top: 12px;
+  }
+
+  summary {
+    list-style: none;
+    cursor: pointer;
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    user-select: none;
+    transition: color 0.2s;
+  }
+
+  summary::-webkit-details-marker { display: none; }
+  summary:hover { color: var(--text-main); }
+
+  .settings-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-top: 14px;
+  }
+
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 0.78rem;
+    color: var(--text-muted);
+  }
+
+  .field input {
+    width: 100%;
+    padding: 8px 6px;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    background: rgba(0, 0, 0, 0.3);
+    color: var(--text-main);
+    font: inherit;
+    font-size: 0.95rem;
+    font-weight: 600;
+    text-align: center;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .field input:focus {
+    border-color: var(--accent);
+  }
+
+  .credit {
+    margin-top: 14px;
+    font-size: 0.75rem;
+    color: rgba(255, 255, 255, 0.38);
+  }
 </style>
 </head>
 <body>
-<canvas id="sky"></canvas>
-<main>
-  <div>
-    <button data-mode="focus">Focus</button>
-    <button data-mode="short">Short break</button>
-    <button data-mode="long">Long break</button>
-  </div>
-  <canvas id="glass" width="240" height="320" aria-label="Sand watch"></canvas>
-  <div id="time" role="timer">25:00</div>
-  <button id="start">Start</button>
-  <button id="reset">Reset</button>
-  <p id="count"></p>
-  <details>
-    <summary>Settings (minutes)</summary>
-    <label>Focus <input type="number" id="focus" min="1" max="180"></label>
-    <label>Short <input type="number" id="short" min="1" max="60"></label>
-    <label>Long <input type="number" id="long" min="1" max="90"></label>
-  </details>
-</main>
+  <canvas id="sky"></canvas>
+
+  <main class="card">
+    <div class="modes" role="tablist" aria-label="Timer Mode">
+      <button data-mode="focus" role="tab">Focus</button>
+      <button data-mode="short" role="tab">Short Break</button>
+      <button data-mode="long" role="tab">Long Break</button>
+    </div>
+
+    <div class="hourglass-wrap">
+      <canvas id="glass" width="240" height="310" aria-label="Realistic sand hourglass"></canvas>
+    </div>
+
+    <div id="time" role="timer" aria-live="polite">25:00</div>
+
+    <div class="controls">
+      <button id="start" class="btn">Start</button>
+      <button id="reset" class="btn">Reset</button>
+    </div>
+
+    <div class="stats">
+      <span class="dot"></span>
+      <span id="count">Completed sessions: 0</span>
+    </div>
+
+    <details>
+      <summary>Customize Timer (minutes) ▾</summary>
+      <div class="settings-grid">
+        <label class="field">Focus
+          <input type="number" id="focus" min="1" max="180">
+        </label>
+        <label class="field">Short
+          <input type="number" id="short" min="1" max="60">
+        </label>
+        <label class="field">Long
+          <input type="number" id="long" min="1" max="90">
+        </label>
+      </div>
+    </details>
+
+    <div class="credit">Focus Glass • Open Source Pomodoro</div>
+  </main>
+
 <script>
 const $ = id => document.getElementById(id);
-const mins = {focus:25, short:5, long:15};
-try { Object.assign(mins, JSON.parse(localStorage.getItem('pomo'))); } catch(e) {}
-let mode = 'focus', left, timer = null, end = 0, done = 0, audio;
 
-function draw() {
-  const s = Math.ceil(left / 1000);
-  const text = String(Math.floor(s/60)).padStart(2,'0') + ':' + String(s%60).padStart(2,'0');
+const defaults = { focus: 25, short: 5, long: 15 };
+const mins = { ...defaults };
+try {
+  const saved = JSON.parse(localStorage.getItem('pomo_settings'));
+  if (saved) Object.assign(mins, saved);
+} catch (e) {}
+
+let mode = 'focus', left = mins.focus * 60000, timer = null, end = 0, done = 0, audio = null;
+
+function drawUI() {
+  const s = Math.max(0, Math.ceil(left / 1000));
+  const text = `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
   $('time').textContent = text;
-  document.title = text + ' Pomodoro';
+  document.title = `${text} — ${mode === 'focus' ? 'Focus' : 'Break'}`;
   $('start').textContent = timer ? 'Pause' : 'Start';
-  $('count').textContent = 'Pomodoros done: ' + done;
+  $('count').textContent = `Completed sessions: ${done}`;
 }
-function stop() { clearInterval(timer); timer = null; }
+
+function stopTimer() {
+  if (timer) {
+    clearInterval(timer);
+    timer = null;
+  }
+}
+
 function setMode(m) {
-  stop(); mode = m; left = mins[m]*60000;
+  stopTimer();
+  mode = m;
+  left = mins[m] * 60000;
   document.body.className = m;
-  document.querySelectorAll('[data-mode]').forEach(b => b.classList.toggle('on', b.dataset.mode === m));
-  draw();
-}
-function beep() {
-  [0, .4, .8].forEach(t => {
-    const o = audio.createOscillator();
-    o.connect(audio.destination);
-    o.frequency.value = 880;
-    o.start(audio.currentTime + t);
-    o.stop(audio.currentTime + t + .2);
+  document.querySelectorAll('[data-mode]').forEach(btn => {
+    btn.classList.toggle('on', btn.dataset.mode === m);
   });
-  if (navigator.vibrate) navigator.vibrate([300,100,300]);
+  drawUI();
 }
+
+function playBeep() {
+  if (!audio) return;
+  [0, 0.35, 0.7].forEach(delay => {
+    const osc = audio.createOscillator();
+    const gain = audio.createGain();
+    osc.type = 'sine';
+    osc.frequency.value = mode === 'focus' ? 880 : 660;
+    gain.gain.setValueAtTime(0.18, audio.currentTime + delay);
+    gain.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + delay + 0.28);
+    osc.connect(gain);
+    gain.connect(audio.destination);
+    osc.start(audio.currentTime + delay);
+    osc.stop(audio.currentTime + delay + 0.3);
+  });
+  if (navigator.vibrate) navigator.vibrate([250, 100, 250]);
+}
+
 function tick() {
   left = Math.max(0, end - Date.now());
-  if (left) return draw();
-  beep();
-  if (mode === 'focus') { done++; setMode(done % 4 ? 'short' : 'long'); }
-  else setMode('focus');
+  if (left > 0) return drawUI();
+  playBeep();
+  if (mode === 'focus') {
+    done++;
+    setMode(done % 4 === 0 ? 'long' : 'short');
+  } else {
+    setMode('focus');
+  }
 }
+
 $('start').onclick = () => {
-  audio = audio || new (window.AudioContext || window.webkitAudioContext)();
-  audio.resume();
-  if (timer) { left = end - Date.now(); stop(); }
-  else { end = Date.now() + left; timer = setInterval(tick, 250); }
-  draw();
+  if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)();
+  if (audio.state === 'suspended') audio.resume();
+
+  if (timer) {
+    left = Math.max(0, end - Date.now());
+    stopTimer();
+  } else {
+    end = Date.now() + left;
+    timer = setInterval(tick, 200);
+  }
+  drawUI();
 };
+
 $('reset').onclick = () => setMode(mode);
-document.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => setMode(b.dataset.mode));
-['focus','short','long'].forEach(k => {
-  $(k).value = mins[k];
-  $(k).onchange = e => {
-    mins[k] = Math.max(1, Math.round(+e.target.value) || mins[k]);
-    e.target.value = mins[k];
-    try { localStorage.setItem('pomo', JSON.stringify(mins)); } catch(err) {}
-    if (k === mode) setMode(mode);
+
+document.querySelectorAll('[data-mode]').forEach(btn => {
+  btn.onclick = () => setMode(btn.dataset.mode);
+});
+
+['focus', 'short', 'long'].forEach(key => {
+  $(key).value = mins[key];
+  $(key).onchange = e => {
+    const val = Math.max(1, Math.min(180, Math.round(+e.target.value) || defaults[key]));
+    mins[key] = val;
+    e.target.value = val;
+    try { localStorage.setItem('pomo_settings', JSON.stringify(mins)); } catch (err) {}
+    if (key === mode) setMode(mode);
   };
 });
+
 setMode('focus');
 
-const g = $('glass').getContext('2d');
-const sky = $('sky'), c = sky.getContext('2d');
-const flies = Array.from({length:45}, () => ({x:Math.random(), y:Math.random(), a:Math.random()*7, v:.0004+Math.random()*.0008}));
-const top_ = new Path2D('M45 30H195C195 95 126 130 124 160H116C114 130 45 95 45 30Z');
-const bot = new Path2D('M116 160H124C126 190 195 225 195 290H45C45 225 114 190 116 160Z');
+/* =========================================================
+   REALISTIC 3D SAND CLOCK & AMBIENT FIREFLIES CANVAS
+   ========================================================= */
+const canvas = $('glass');
+const g = canvas.getContext('2d');
+const sky = $('sky');
+const c = sky.getContext('2d');
 
-function sand(t) {
-  const f = (timer ? Math.max(0, end - Date.now()) : left) / (mins[mode]*60000);
-  g.clearRect(0,0,240,320);
-  g.fillStyle = '#ffffff22'; g.fill(top_); g.fill(bot);
-  g.fillStyle = '#ffca45';
-  g.save(); g.clip(top_);
+// Pre-generated sand grain offsets for realistic texture
+const sandGrains = Array.from({ length: 140 }, () => ({
+  x: (Math.random() - 0.5) * 140,
+  y: Math.random() * 110,
+  r: 0.7 + Math.random() * 1.1,
+  a: 0.15 + Math.random() * 0.35
+}));
+
+// Background ambient particles
+const flies = Array.from({ length: 42 }, () => ({
+  x: Math.random(),
+  y: Math.random(),
+  a: Math.random() * Math.PI * 2,
+  v: 0.00025 + Math.random() * 0.00055,
+  size: 8 + Math.random() * 10
+}));
+
+// Hourglass bulb paths (slightly narrower neck for realism)
+const topBulb = new Path2D('M 52 34 H 188 C 188 94 128 128 123 155 H 117 C 112 128 52 94 52 34 Z');
+const botBulb = new Path2D('M 117 155 H 123 C 128 182 188 216 188 276 H 52 C 52 216 112 182 117 155 Z');
+
+function drawRoundedRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.roundRect(x, y, w, h, r);
+}
+
+function drawWoodFrame(ctx) {
+  // Subtle metallic side pillars with cylindrical shading
+  [36, 196].forEach(px => {
+    const rodGrad = ctx.createLinearGradient(px, 0, px + 8, 0);
+    rodGrad.addColorStop(0, '#4e342e');
+    rodGrad.addColorStop(0.35, '#d7a86e');
+    rodGrad.addColorStop(0.65, '#8d6e63');
+    rodGrad.addColorStop(1, '#2d1c15');
+    ctx.fillStyle = rodGrad;
+    drawRoundedRect(ctx, px, 28, 8, 254, 4);
+    ctx.fill();
+
+    // Brass decorative collars on pillars
+    ctx.fillStyle = '#e6c27a';
+    ctx.fillRect(px - 1, 36, 10, 5);
+    ctx.fillRect(px - 1, 152, 10, 6);
+    ctx.fillRect(px - 1, 269, 10, 5);
+  });
+
+  // Top & Bottom polished dark wood caps
+  const drawCap = (y, isTop) => {
+    const woodGrad = ctx.createLinearGradient(26, y, 214, y);
+    woodGrad.addColorStop(0, '#2b1810');
+    woodGrad.addColorStop(0.25, '#6d4026');
+    woodGrad.addColorStop(0.5, '#8d5533');
+    woodGrad.addColorStop(0.75, '#59331d');
+    woodGrad.addColorStop(1, '#23130c');
+
+    ctx.fillStyle = woodGrad;
+    drawRoundedRect(ctx, 26, y, 188, 18, 6);
+    ctx.fill();
+
+    // Beveled brass inner trim plate
+    const trimY = isTop ? y + 15 : y - 3;
+    const brassGrad = ctx.createLinearGradient(42, trimY, 198, trimY);
+    brassGrad.addColorStop(0, '#8c6d3f');
+    brassGrad.addColorStop(0.5, '#f4d68c');
+    brassGrad.addColorStop(1, '#7a5d32');
+    ctx.fillStyle = brassGrad;
+    drawRoundedRect(ctx, 42, trimY, 156, 6, 3);
+    ctx.fill();
+
+    // Subtle specular highlight on top edge of wood
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.14)';
+    drawRoundedRect(ctx, 34, y + 2, 172, 3, 2);
+    ctx.fill();
+  };
+
+  drawCap(12, true);
+  drawCap(280, false);
+}
+
+function drawSandClock(t) {
+  const total = mins[mode] * 60000;
+  const f = Math.max(0, Math.min(1, (timer ? Math.max(0, end - Date.now()) : left) / total));
+
+  g.clearRect(0, 0, canvas.width, canvas.height);
+
+  // 1. Glass background tint
+  const glassBg = g.createLinearGradient(50, 0, 190, 0);
+  glassBg.addColorStop(0, 'rgba(255,255,255,0.16)');
+  glassBg.addColorStop(0.25, 'rgba(255,255,255,0.04)');
+  glassBg.addColorStop(0.75, 'rgba(255,255,255,0.03)');
+  glassBg.addColorStop(1, 'rgba(255,255,255,0.18)');
+  g.fillStyle = glassBg;
+  g.fill(topBulb);
+  g.fill(botBulb);
+
+  // Sand gradient palette
+  const sandGrad = g.createLinearGradient(50, 0, 190, 0);
+  sandGrad.addColorStop(0, '#c68425');
+  sandGrad.addColorStop(0.35, '#f6c85f');
+  sandGrad.addColorStop(0.55, '#ffe08a');
+  sandGrad.addColorStop(1, '#b8761c');
+
+  // 2. Top Bulb Sand
+  g.save();
+  g.clip(topBulb);
   if (f > 0) {
-    const y = 160 - 115*Math.sqrt(f);
-    g.beginPath(); g.moveTo(30,y); g.quadraticCurveTo(120, y+22*f, 210, y);
-    g.lineTo(210,165); g.lineTo(30,165); g.fill();
-  }
-  g.restore(); g.save(); g.clip(bot);
-  const h = 105*(1 - Math.sqrt(f));
-  if (f < 1) {
-    g.beginPath(); g.moveTo(30,295); g.lineTo(30,292-h*.6);
-    g.quadraticCurveTo(120, 290-h*1.6, 210, 292-h*.6); g.lineTo(210,295); g.fill();
-  }
-  if (timer && f > 0) {
-    g.fillRect(119,158,2,132-h);
-    for (let i=0;i<14;i++) g.fillRect(117 + Math.sin(i*9+t/90)*4, 160 + (t/4 + i*23) % Math.max(20,132-h), 3, 3);
+    const levelY = 155 - 108 * Math.pow(f, 0.62);
+    g.fillStyle = sandGrad;
+    g.beginPath();
+    g.moveTo(40, levelY - 2);
+    // Funnel dip as sand drains
+    const dip = timer ? 16 * f : 6 * f;
+    g.quadraticCurveTo(120, levelY + dip, 200, levelY - 2);
+    g.lineTo(200, 160);
+    g.lineTo(40, 160);
+    g.closePath();
+    g.fill();
+
+    // Rim highlight on top sand surface
+    g.strokeStyle = 'rgba(255, 245, 200, 0.55)';
+    g.lineWidth = 2;
+    g.beginPath();
+    g.moveTo(40, levelY - 2);
+    g.quadraticCurveTo(120, levelY + dip, 200, levelY - 2);
+    g.stroke();
+
+    // Grain texture in top bulb
+    g.fillStyle = 'rgba(120, 65, 10, 0.25)';
+    for (const gr of sandGrains) {
+      const gy = levelY + gr.y;
+      if (gy < 154) {
+        g.globalAlpha = gr.a;
+        g.fillRect(120 + gr.x, gy, gr.r, gr.r);
+      }
+    }
+    g.globalAlpha = 1;
   }
   g.restore();
-  g.strokeStyle = '#e8f6ff'; g.lineWidth = 3; g.stroke(top_); g.stroke(bot);
-  g.fillStyle = '#8d5524';
-  g.fillRect(28,14,184,16); g.fillRect(28,290,184,16);
-  g.fillRect(32,30,7,260); g.fillRect(201,30,7,260);
+
+  // 3. Bottom Bulb Sand (conical mound)
+  g.save();
+  g.clip(botBulb);
+  const pileH = 104 * Math.pow(1 - f, 0.62);
+  const peakY = 276 - pileH;
+
+  if (f < 1) {
+    g.fillStyle = sandGrad;
+    g.beginPath();
+    g.moveTo(40, 282);
+    g.lineTo(40, 276 - pileH * 0.45);
+    g.quadraticCurveTo(120, peakY - 14 * (1 - f), 200, 276 - pileH * 0.45);
+    g.lineTo(200, 282);
+    g.closePath();
+    g.fill();
+
+    // Grain texture in bottom mound
+    g.fillStyle = 'rgba(120, 65, 10, 0.25)';
+    for (const gr of sandGrains) {
+      const gy = peakY + gr.y;
+      if (gy < 276) {
+        g.globalAlpha = gr.a;
+        g.fillRect(120 + gr.x, gy, gr.r, gr.r);
+      }
+    }
+    g.globalAlpha = 1;
+  }
+
+  // Falling stream & bouncing particles
+  if (timer && f > 0) {
+    const streamBottom = Math.max(162, peakY + 4);
+    const streamGrad = g.createLinearGradient(118, 155, 122, 155);
+    streamGrad.addColorStop(0, '#d49a38');
+    streamGrad.addColorStop(0.5, '#fff0b8');
+    streamGrad.addColorStop(1, '#d49a38');
+    g.fillStyle = streamGrad;
+    g.fillRect(118.8, 154, 2.4, streamBottom - 154);
+
+    // Individual falling dust specks
+    for (let i = 0; i < 16; i++) {
+      const prog = ((t / 280) + i * 0.17) % 1;
+      const py = 156 + prog * (streamBottom - 156);
+      const px = 120 + Math.sin(i * 13 + t / 110) * (1.8 + prog * 2.5);
+      g.fillStyle = `rgba(255, 224, 138, ${0.8 - prog * 0.4})`;
+      g.fillRect(px, py, 1.8, 1.8);
+    }
+  }
+  g.restore();
+
+  // 4. Glass Reflections & Specular Highlights
+  g.save();
+  g.strokeStyle = 'rgba(230, 246, 255, 0.65)';
+  g.lineWidth = 2.4;
+  g.stroke(topBulb);
+  g.stroke(botBulb);
+
+  // Curved inner sheen left side
+  g.strokeStyle = 'rgba(255, 255, 255, 0.48)';
+  g.lineWidth = 4;
+  g.lineCap = 'round';
+  g.beginPath();
+  g.moveTo(64, 48);
+  g.quadraticCurveTo(68, 96, 108, 132);
+  g.stroke();
+
+  g.beginPath();
+  g.moveTo(106, 178);
+  g.quadraticCurveTo(68, 212, 64, 260);
+  g.stroke();
+
+  // Soft right-side rim reflection
+  g.strokeStyle = 'rgba(255, 255, 255, 0.22)';
+  g.lineWidth = 2.5;
+  g.beginPath();
+  g.moveTo(175, 52);
+  g.quadraticCurveTo(170, 96, 133, 130);
+  g.stroke();
+
+  g.beginPath();
+  g.moveTo(135, 180);
+  g.quadraticCurveTo(170, 212, 175, 258);
+  g.stroke();
+  g.restore();
+
+  // 5. Realistic Wood & Brass Frame
+  drawWoodFrame(g);
 }
 
-function frame(t) {
-  if (sky.width !== innerWidth || sky.height !== innerHeight) { sky.width = innerWidth; sky.height = innerHeight; }
-  c.clearRect(0,0,sky.width,sky.height);
-  flies.forEach((p,i) => {
-    p.a += (Math.random()-.5)*.3;
-    p.x = (p.x + Math.cos(p.a)*p.v + 1) % 1;
-    p.y = (p.y + Math.sin(p.a)*p.v + 1) % 1;
-    const color = ['255,235,90','150,255,160','120,220,255','255,140,220'][i%4];
-    const glow = .35 + .65*Math.abs(Math.sin(t/700 + i));
-    const x = p.x*sky.width, y = p.y*sky.height;
-    const r = c.createRadialGradient(x,y,0,x,y,12);
-    r.addColorStop(0, `rgba(${color},${glow})`); r.addColorStop(1, `rgba(${color},0)`);
-    c.fillStyle = r; c.fillRect(x-12,y-12,24,24);
+function animate(t) {
+  if (sky.width !== window.innerWidth || sky.height !== window.innerHeight) {
+    sky.width = window.innerWidth;
+    sky.height = window.innerHeight;
+  }
+
+  c.clearRect(0, 0, sky.width, sky.height);
+  flies.forEach((p, i) => {
+    p.a += (Math.random() - 0.5) * 0.18;
+    p.x = (p.x + Math.cos(p.a) * p.v + 1) % 1;
+    p.y = (p.y + Math.sin(p.a) * p.v + 1) % 1;
+    const colors = ['255,220,120', '140,255,190', '120,215,255', '255,155,225'];
+    const glow = 0.2 + 0.5 * Math.abs(Math.sin(t / 900 + i));
+    const x = p.x * sky.width;
+    const y = p.y * sky.height;
+    const r = c.createRadialGradient(x, y, 0, x, y, p.size);
+    r.addColorStop(0, `rgba(${colors[i % 4]},${glow})`);
+    r.addColorStop(1, `rgba(${colors[i % 4]},0)`);
+    c.fillStyle = r;
+    c.fillRect(x - p.size, y - p.size, p.size * 2, p.size * 2);
   });
-  sand(t);
-  requestAnimationFrame(frame);
+
+  drawSandClock(t);
+  requestAnimationFrame(animate);
 }
-requestAnimationFrame(frame);
+
+requestAnimationFrame(animate);
 </script>
 </body>
 </html>
